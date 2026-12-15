@@ -1,0 +1,734 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XyCon</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Inter Font -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        linkedin: {
+                            blue: '#0a66c2',
+                            hover: '#004182',
+                            light: '#eef3f8',
+                            bg: '#f4f2ee',
+                            card: '#ffffff',
+                            text: '#000000e6',
+                            muted: '#00000099',
+                            border: '#e0dfdc'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif']
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f4f2ee;
+            color: rgba(0, 0, 0, 0.9);
+            font-family: 'Inter', sans-serif;
+        }
+        /* Custom scrollbars */
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f1f1;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ccc;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #0a66c2;
+        }
+        /* Smooth category tag scrolling */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between">
+
+    <!-- TOP NAVIGATION BAR -->
+    <header class="sticky top-0 z-40 bg-white border-b border-linkedin-border px-4 py-1.5 shadow-sm">
+        <div class="max-w-7xl mx-auto flex items-center justify-between">
+            <!-- Left: Logo & Search Bar -->
+            <div class="flex items-center space-x-3 flex-1 max-w-md">
+                <!-- LinkedIn style logo -->
+                <a href="#" onclick="filterCategory('All')" class="flex items-center text-linkedin-blue font-bold text-2xl tracking-tight">
+                    <span class="bg-linkedin-blue text-white px-2 py-0.5 rounded font-black text-xl mr-1">Xy</span>
+                    <span class="hidden sm:inline text-linkedin-text text-lg font-extrabold tracking-normal">Con</span>
+                </a>
+                
+                <!-- Search Input -->
+                <div class="relative flex-1">
+                    <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-linkedin-muted">
+                        <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                    </div>
+                    <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Search sites, categories, tools..." 
+                           class="w-full pl-9 pr-4 py-1.5 bg-[#edf3f8] text-sm text-gray-800 rounded focus:outline-none focus:ring-2 focus:ring-linkedin-blue focus:bg-white transition">
+                </div>
+            </div>
+
+            <!-- Right: Nav Icons & Profile / Auth -->
+            <nav class="flex items-center space-x-1 sm:space-x-6 text-linkedin-muted text-xs font-normal">
+                <button onclick="filterCategory('All')" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2 border-b-2 border-linkedin-blue text-linkedin-blue font-medium transition" id="navHome">
+                    <i class="fa-solid fa-house text-lg mb-0.5"></i>
+                    <span class="hidden md:inline">Home</span>
+                </button>
+                <button onclick="scrollToCategories()" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2 transition">
+                    <i class="fa-solid fa-[#0a66c2] fa-layer-group text-lg mb-0.5"></i>
+                    <span class="hidden md:inline">Categories</span>
+                </button>
+                <button onclick="filterSavedOnly()" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2 transition relative" id="navSaved">
+                    <i class="fa-solid fa-bookmark text-lg mb-0.5"></i>
+                    <span class="hidden md:inline">Saved Sites</span>
+                    <span id="savedBadge" class="absolute -top-1 -right-1 bg-linkedin-blue text-white rounded-full text-[10px] w-4 h-4 flex items-center justify-center font-bold hidden">0</span>
+                </button>
+                <div class="h-6 w-px bg-linkedin-border hidden sm:block"></div>
+                
+                <!-- Auth / Profile Button -->
+                <div id="authContainer">
+                    <button onclick="toggleAuthModal()" id="loginBtn" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2">
+                        <i class="fa-regular fa-circle-user text-xl mb-0.5 text-linkedin-blue"></i>
+                        <span class="hidden md:inline font-semibold text-linkedin-blue">Sign In</span>
+                    </button>
+                </div>
+            </nav>
+        </div>
+    </header>
+
+    <!-- MAIN CONTENT CONTAINER -->
+    <main class="max-w-7xl w-full mx-auto px-2 sm:px-4 py-5 flex-1">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+            
+            <!-- LEFT SIDEBAR: User Profile Card & Stats -->
+            <aside class="lg:col-span-3 space-y-4">
+                <!-- User Profile Card -->
+                <div class="bg-white rounded-lg border border-linkedin-border overflow-hidden shadow-sm">
+                    <!-- Cover Photo -->
+                    <div class="h-14 bg-gradient-to-r from-blue-700 via-indigo-600 to-sky-500"></div>
+                    <!-- Profile Header -->
+                    <div class="px-4 pb-4 pt-0 text-center relative">
+                        <div class="w-16 h-16 rounded-full border-2 border-white mx-auto -mt-8 overflow-hidden bg-linkedin-blue flex items-center justify-center text-white text-2xl font-bold shadow" id="profileAvatar">
+                            <i class="fa-solid fa-user"></i>
+                        </div>
+                        <h2 class="font-bold text-base mt-2 text-linkedin-text" id="profileName">Guest Explorer</h2>
+                        <p class="text-xs text-linkedin-muted mt-0.5 line-clamp-2" id="profileBio">Discovering & bookmarking the best web applications</p>
+                    </div>
+                    
+                    <div class="border-t border-linkedin-border py-2 text-xs font-medium text-linkedin-muted">
+                        <div class="px-4 py-1.5 flex justify-between items-center hover:bg-linkedin-light cursor-pointer" onclick="filterSavedOnly()">
+                            <span>Bookmarks Saved</span>
+                            <span class="text-linkedin-blue font-bold" id="savedCountText">0</span>
+                        </div>
+                        <div class="px-4 py-1.5 flex justify-between items-center hover:bg-linkedin-light cursor-pointer">
+                            <span>Sites Explored</span>
+                            <span class="text-linkedin-blue font-bold" id="exploredCountText">24</span>
+                        </div>
+                    </div>
+                    
+                    <div class="border-t border-linkedin-border p-3 bg-gray-50 text-xs">
+                        <p class="font-semibold text-gray-700 mb-1"><i class="fa-solid fa-bolt text-amber-500 mr-1"></i> Quick Tip</p>
+                        <p class="text-linkedin-muted">Click the bookmark icon on any web card to add it to your personal quick access hub.</p>
+                    </div>
+                </div>
+
+                <!-- Shortcuts / Categories Panel -->
+                <div class="bg-white rounded-lg border border-linkedin-border p-3 shadow-sm hidden lg:block">
+                    <h3 class="text-xs font-bold text-linkedin-text mb-2 px-1">Top Hub Categories</h3>
+                    <ul class="space-y-1 text-xs text-linkedin-muted font-medium" id="sidebarCategoryList">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+            </aside>
+
+            <!-- CENTER FEED: Category Filter Bar & Cards -->
+            <section class="lg:col-span-6 space-y-4">
+                
+                <!-- Category Tabs Navigation -->
+                <div class="bg-white rounded-lg border border-linkedin-border p-3 shadow-sm" id="categoriesSection">
+                    <div class="flex items-center justify-between mb-2">
+                        <h2 class="text-xs font-bold text-linkedin-muted uppercase tracking-wider">Browse By Ecosystem</h2>
+                        <span class="text-xs text-linkedin-blue cursor-pointer hover:underline" onclick="filterCategory('All')">Reset Filters</span>
+                    </div>
+                    <div class="flex items-center space-x-2 overflow-x-auto no-scrollbar pb-1" id="categoryPills">
+                        <!-- Category Buttons populated by JS -->
+                    </div>
+                </div>
+
+                <!-- Active Filter Banner -->
+                <div id="filterBanner" class="hidden flex items-center justify-between bg-linkedin-light border border-blue-200 text-linkedin-blue px-4 py-2 rounded-lg text-xs font-medium">
+                    <span>Showing results for: <strong id="filterBannerText" class="font-bold">All</strong></span>
+                    <button onclick="filterCategory('All')" class="hover:underline text-xs"><i class="fa-solid fa-xmark mr-1"></i> Clear</button>
+                </div>
+
+                <!-- Web Cards Feed Container -->
+                <div class="space-y-3" id="webFeed">
+                    <!-- Cards populated dynamically by JS -->
+                </div>
+
+                <!-- Empty State -->
+                <div id="emptyState" class="hidden bg-white rounded-lg border border-linkedin-border p-8 text-center space-y-3">
+                    <i class="fa-solid fa-magnifying-glass-chart text-4xl text-gray-300"></i>
+                    <h3 class="text-base font-bold text-gray-700">No matching websites found</h3>
+                    <p class="text-xs text-linkedin-muted max-w-sm mx-auto">Try searching for alternative keywords or clear your active category filters.</p>
+                    <button onclick="filterCategory('All')" class="px-4 py-1.5 bg-linkedin-blue text-white rounded-full text-xs font-semibold hover:bg-linkedin-hover transition">Show All Websites</button>
+                </div>
+
+            </section>
+
+            <!-- RIGHT SIDEBAR: Trending Web Tools & News -->
+            <aside class="lg:col-span-3 space-y-4">
+                <!-- Trending Websites Widget -->
+                <div class="bg-white rounded-lg border border-linkedin-border p-4 shadow-sm">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="text-sm font-bold text-linkedin-text">LinkedIn Web News & Top Hits</h3>
+                        <i class="fa-solid fa-circle-info text-linkedin-muted text-xs"></i>
+                    </div>
+                    
+                    <ul class="space-y-3 text-xs" id="trendingList">
+                        <!-- Populated by JS -->
+                    </ul>
+                </div>
+
+                <!-- Footer Info -->
+                <footer class="text-center text-[11px] text-linkedin-muted space-y-2 px-2">
+                    <div class="flex flex-wrap justify-center gap-x-2 gap-y-1">
+                        <a href="#" class="hover:text-linkedin-blue hover:underline">About</a>
+                        <a href="#" class="hover:text-linkedin-blue hover:underline">Accessibility</a>
+                        <a href="#" class="hover:text-linkedin-blue hover:underline">Help Center</a>
+                        <a href="#" class="hover:text-linkedin-blue hover:underline">Privacy & Terms</a>
+                    </div>
+                    <p class="font-medium">LinkInWeb Corporation &copy; 2026. All rights reserved.</p>
+                </footer>
+            </aside>
+
+        </div>
+    </main>
+
+    <!-- AUTHENTICATION MODAL (SIGN IN / SIGN UP) -->
+    <div id="authModal" class="fixed inset-0 bg-black/60 z-50 flex items-center justify-center hidden backdrop-blur-sm p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6 relative shadow-2xl border border-gray-200">
+            <!-- Close Button -->
+            <button onclick="toggleAuthModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-700 text-lg">
+                <i class="fa-solid fa-xmark"></i>
+            </button>
+
+            <!-- Modal Header -->
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-12 h-12 bg-linkedin-light text-linkedin-blue rounded-full mb-2">
+                    <span class="font-black text-2xl">in</span>
+                </div>
+                <h2 class="text-xl font-bold text-linkedin-text" id="modalTitle">Sign In to LinkInWeb</h2>
+                <p class="text-xs text-linkedin-muted mt-1" id="modalSubtitle">Access saved bookmarks, customize your web feed & explore top platforms</p>
+            </div>
+
+            <!-- Form -->
+            <form onsubmit="handleAuthSubmit(event)" class="space-y-4">
+                <div id="nameGroup" class="hidden">
+                    <label class="block text-xs font-semibold text-linkedin-muted mb-1">Full Name</label>
+                    <input type="text" id="authName" placeholder="e.g. Alex Morgan" class="w-full px-3 py-2 text-sm border border-linkedin-border rounded focus:ring-2 focus:ring-linkedin-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-linkedin-muted mb-1">Email Address</label>
+                    <input type="email" id="authEmail" required placeholder="alex@example.com" class="w-full px-3 py-2 text-sm border border-linkedin-border rounded focus:ring-2 focus:ring-linkedin-blue focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-linkedin-muted mb-1">Password</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full px-3 py-2 text-sm border border-linkedin-border rounded focus:ring-2 focus:ring-linkedin-blue focus:outline-none">
+                </div>
+
+                <button type="submit" id="modalSubmitBtn" class="w-full py-2.5 bg-linkedin-blue text-white rounded-full font-semibold text-sm hover:bg-linkedin-hover transition shadow">
+                    Sign In
+                </button>
+            </form>
+
+            <!-- Toggle Auth Mode -->
+            <div class="mt-4 text-center text-xs text-linkedin-muted">
+                <span id="authToggleText">New to LinkInWeb?</span>
+                <button onclick="switchAuthMode()" id="authToggleBtn" class="text-linkedin-blue font-bold ml-1 hover:underline">
+                    Join now
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TOAST NOTIFICATION CONTAINER -->
+    <div id="toast" class="fixed bottom-5 right-5 z-50 bg-gray-900 text-white px-4 py-2.5 rounded-lg shadow-lg text-xs font-medium flex items-center space-x-2 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+        <i class="fa-solid fa-circle-check text-green-400 text-sm" id="toastIcon"></i>
+        <span id="toastMessage">Action completed</span>
+    </div>
+
+    <!-- JAVASCRIPT APP LOGIC -->
+    <script>
+        // DATA STORE: Curated Popular Websites
+        const popularWebsites = [
+            {
+                id: 'github',
+                title: 'GitHub',
+                category: 'Developer Tools',
+                description: 'The world\'s leading software development platform for version control, code hosting, and open-source collaboration.',
+                url: 'https://github.com',
+                icon: 'fa-brands fa-github',
+                iconColor: 'text-gray-900',
+                stats: '100M+ Developers • Code Hosting',
+                trending: true
+            },
+            {
+                id: 'chatgpt',
+                title: 'ChatGPT',
+                category: 'Productivity & AI',
+                description: 'Advanced AI assistant powered by OpenAI for writing, problem solving, code generation, and brainstorming.',
+                url: 'https://chat.openai.com',
+                icon: 'fa-solid fa-robot',
+                iconColor: 'text-emerald-600',
+                stats: '180M+ Active Users • Generative AI',
+                trending: true
+            },
+            {
+                id: 'youtube',
+                title: 'YouTube',
+                category: 'Streaming & Media',
+                description: 'Global video sharing platform featuring original content, educational tutorials, music videos, and live streams.',
+                url: 'https://youtube.com',
+                icon: 'fa-brands fa-youtube',
+                iconColor: 'text-red-600',
+                stats: '2.5B+ Monthly Users • Video Platform',
+                trending: true
+            },
+            {
+                id: 'figma',
+                title: 'Figma',
+                category: 'Design & UI',
+                description: 'Collaborative web-based interface design tool for UI/UX prototyping, vector graphic design, and design systems.',
+                url: 'https://figma.com',
+                icon: 'fa-brands fa-figma',
+                iconColor: 'text-purple-500',
+                stats: 'Design Standard • Collaborative',
+                trending: true
+            },
+            {
+                id: 'stackoverflow',
+                title: 'Stack Overflow',
+                category: 'Developer Tools',
+                description: 'Largest question-and-answer platform for computer programmers and technology enthusiasts worldwide.',
+                url: 'https://stackoverflow.com',
+                icon: 'fa-brands fa-stack-overflow',
+                iconColor: 'text-orange-500',
+                stats: '100M+ Monthly Visitors • Technical Q&A'
+            },
+            {
+                id: 'notion',
+                title: 'Notion',
+                category: 'Productivity & AI',
+                description: 'All-in-one connected workspace for notes, task management, wikis, project tracking, and document databases.',
+                url: 'https://notion.so',
+                icon: 'fa-solid fa-file-lines',
+                iconColor: 'text-gray-800',
+                stats: '30M+ Users • Workspace'
+            },
+            {
+                id: 'linkedin',
+                title: 'LinkedIn',
+                category: 'Social Media',
+                description: 'World\'s largest professional networking site to connect with colleagues, find career opportunities, and share industry insights.',
+                url: 'https://linkedin.com',
+                icon: 'fa-brands fa-linkedin',
+                iconColor: 'text-linkedin-blue',
+                stats: '900M+ Members • Professional'
+            },
+            {
+                id: 'twitch',
+                title: 'Twitch',
+                category: 'Gaming',
+                description: 'Interactive live video streaming service for gaming, esports, music concerts, creative broadcasts, and talk shows.',
+                url: 'https://twitch.tv',
+                icon: 'fa-brands fa-twitch',
+                iconColor: 'text-purple-600',
+                stats: '140M+ Monthly Users • Live Streaming'
+            },
+            {
+                id: 'coursera',
+                title: 'Coursera',
+                category: 'Learning & Education',
+                description: 'Online learning platform offering certified courses, specializations, and degree programs from top universities.',
+                url: 'https://coursera.org',
+                icon: 'fa-solid fa-graduation-cap',
+                iconColor: 'text-blue-600',
+                stats: '120M+ Learners • Online Education'
+            },
+            {
+                id: 'reddit',
+                title: 'Reddit',
+                category: 'Social Media',
+                description: 'Network of communities where people can dive into their interests, hobbies, news, and passionate discussions.',
+                url: 'https://reddit.com',
+                icon: 'fa-brands fa-reddit',
+                iconColor: 'text-orange-600',
+                stats: '50M+ Daily Users • Forum Network'
+            },
+            {
+                id: 'spotify',
+                title: 'Spotify',
+                category: 'Streaming & Media',
+                description: 'Digital audio streaming platform giving you instant access to millions of songs, podcasts, and audiobooks.',
+                url: 'https://spotify.com',
+                icon: 'fa-brands fa-spotify',
+                iconColor: 'text-green-500',
+                stats: '500M+ Active Listeners • Music & Podcasts'
+            },
+            {
+                id: 'duolingo',
+                title: 'Duolingo',
+                category: 'Learning & Education',
+                description: 'Gamified language-learning website and app helping millions master over 40 languages through bite-sized lessons.',
+                url: 'https://duolingo.com',
+                icon: 'fa-solid fa-language',
+                iconColor: 'text-lime-500',
+                stats: '50M+ Monthly Active Learners'
+            }
+        ];
+
+        // APP STATE
+        let activeCategory = 'All';
+        let searchQuery = '';
+        let savedSiteIds = JSON.parse(localStorage.getItem('saved_sites')) || ['github', 'chatgpt'];
+        let currentUser = JSON.parse(localStorage.getItem('user_profile')) || null;
+        let isAuthSignUp = false;
+
+        // INIT APP
+        window.addEventListener('DOMContentLoaded', () => {
+            renderCategoryPills();
+            renderSidebarCategories();
+            renderFeed();
+            renderTrendingWidget();
+            updateUserProfileUI();
+            updateBookmarkBadge();
+        });
+
+        // CATEGORY PILLS GENERATION
+        function getCategories() {
+            const categories = ['All', ...new Set(popularWebsites.map(item => item.category))];
+            return categories;
+        }
+
+        function renderCategoryPills() {
+            const container = document.getElementById('categoryPills');
+            const categories = getCategories();
+            
+            container.innerHTML = categories.map(cat => {
+                const isActive = cat === activeCategory;
+                const activeClass = isActive 
+                    ? 'bg-linkedin-blue text-white font-semibold shadow-sm' 
+                    : 'bg-linkedin-light text-linkedin-muted hover:bg-gray-200 hover:text-linkedin-text font-medium';
+                
+                return `
+                    <button onclick="filterCategory('${cat}')" class="px-3 py-1.5 rounded-full text-xs whitespace-nowrap transition-all duration-200 ${activeClass}">
+                        ${cat}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function renderSidebarCategories() {
+            const container = document.getElementById('sidebarCategoryList');
+            const categories = getCategories().filter(c => c !== 'All');
+
+            container.innerHTML = categories.map(cat => `
+                <li onclick="filterCategory('${cat}')" class="flex items-center justify-between p-1.5 rounded hover:bg-linkedin-light cursor-pointer group">
+                    <span class="group-hover:text-linkedin-blue transition"># ${cat}</span>
+                    <i class="fa-solid fa-chevron-right text-[10px] text-gray-400 group-hover:text-linkedin-blue"></i>
+                </li>
+            `).join('');
+        }
+
+        // FEED RENDERING & FILTERING
+        function renderFeed() {
+            const feedContainer = document.getElementById('webFeed');
+            const emptyState = document.getElementById('emptyState');
+            
+            // Filter logic
+            let filtered = popularWebsites.filter(site => {
+                const matchesCategory = activeCategory === 'All' || 
+                                      (activeCategory === 'Saved' ? savedSiteIds.includes(site.id) : site.category === activeCategory);
+                
+                const query = searchQuery.toLowerCase();
+                const matchesSearch = site.title.toLowerCase().includes(query) || 
+                                      site.description.toLowerCase().includes(query) || 
+                                      site.category.toLowerCase().includes(query);
+
+                return matchesCategory && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                feedContainer.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            } else {
+                emptyState.classList.add('hidden');
+            }
+
+            feedContainer.innerHTML = filtered.map(site => {
+                const isSaved = savedSiteIds.includes(site.id);
+                return `
+                    <article class="bg-white rounded-lg border border-linkedin-border p-4 shadow-sm hover:border-gray-300 transition duration-150">
+                        <!-- Top Metadata Header -->
+                        <div class="flex items-center justify-between text-xs text-linkedin-muted mb-3 border-b border-gray-100 pb-2">
+                            <span class="font-semibold px-2 py-0.5 bg-gray-100 rounded text-gray-700">${site.category}</span>
+                            <span class="text-[11px]"><i class="fa-solid fa-chart-line mr-1 text-linkedin-blue"></i>${site.stats}</span>
+                        </div>
+
+                        <!-- Main Site Info -->
+                        <div class="flex items-start space-x-3.5">
+                            <div class="w-12 h-12 rounded-lg border border-gray-200 flex items-center justify-center bg-gray-50 shrink-0 text-2xl">
+                                <i class="${site.icon} ${site.iconColor}"></i>
+                            </div>
+
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between">
+                                    <h3 class="font-bold text-base text-linkedin-text hover:text-linkedin-blue hover:underline cursor-pointer">
+                                        <a href="${site.url}" target="_blank" rel="noopener noreferrer">
+                                            ${site.title} <i class="fa-solid fa-arrow-up-right-from-square text-xs text-gray-400 ml-0.5"></i>
+                                        </a>
+                                    </h3>
+                                </div>
+                                <p class="text-xs text-linkedin-muted mt-1 leading-relaxed">${site.description}</p>
+                            </div>
+                        </div>
+
+                        <!-- Card Action Buttons (LinkedIn Job Card style) -->
+                        <div class="mt-4 pt-3 border-t border-gray-100 flex items-center justify-between">
+                            <button onclick="toggleBookmark('${site.id}')" class="flex items-center space-x-1.5 px-3 py-1.5 rounded-full text-xs font-semibold ${isSaved ? 'bg-blue-50 text-linkedin-blue border border-linkedin-blue' : 'text-linkedin-muted hover:bg-gray-100'} transition">
+                                <i class="${isSaved ? 'fa-solid' : 'fa-regular'} fa-bookmark"></i>
+                                <span>${isSaved ? 'Saved' : 'Save Link'}</span>
+                            </button>
+
+                            <a href="${site.url}" target="_blank" rel="noopener noreferrer" class="flex items-center space-x-1 px-4 py-1.5 bg-linkedin-blue hover:bg-linkedin-hover text-white rounded-full text-xs font-semibold transition shadow-sm">
+                                <span>Visit Website</span>
+                                <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                            </a>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        // CATEGORY & SEARCH HANDLERS
+        function filterCategory(cat) {
+            activeCategory = cat;
+            renderCategoryPills();
+            renderFeed();
+            updateFilterBanner();
+            
+            // Highlight nav home
+            const navHome = document.getElementById('navHome');
+            const navSaved = document.getElementById('navSaved');
+            if(cat === 'Saved') {
+                navHome.classList.remove('text-linkedin-blue', 'border-b-2');
+                navSaved.classList.add('text-linkedin-blue');
+            } else {
+                navHome.classList.add('text-linkedin-blue');
+                navSaved.classList.remove('text-linkedin-blue');
+            }
+        }
+
+        function filterSavedOnly() {
+            filterCategory('Saved');
+        }
+
+        function handleSearch() {
+            searchQuery = document.getElementById('searchInput').value;
+            renderFeed();
+            updateFilterBanner();
+        }
+
+        function updateFilterBanner() {
+            const banner = document.getElementById('filterBanner');
+            const bannerText = document.getElementById('filterBannerText');
+
+            if (activeCategory !== 'All' || searchQuery !== '') {
+                banner.classList.remove('hidden');
+                let parts = [];
+                if (activeCategory !== 'All') parts.push(`Category: ${activeCategory}`);
+                if (searchQuery !== '') parts.push(`Search: "${searchQuery}"`);
+                bannerText.textContent = parts.join(' | ');
+            } else {
+                banner.classList.add('hidden');
+            }
+        }
+
+        function scrollToCategories() {
+            document.getElementById('categoriesSection').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // BOOKMARK MANAGEMENT
+        function toggleBookmark(siteId) {
+            const index = savedSiteIds.indexOf(siteId);
+            const site = popularWebsites.find(s => s.id === siteId);
+
+            if (index > -1) {
+                savedSiteIds.splice(index, 1);
+                showToast(`Removed ${site.title} from saved bookmarks`);
+            } else {
+                savedSiteIds.push(siteId);
+                showToast(`Saved ${site.title} to your profile!`);
+            }
+
+            localStorage.setItem('saved_sites', JSON.stringify(savedSiteIds));
+            renderFeed();
+            updateBookmarkBadge();
+        }
+
+        function updateBookmarkBadge() {
+            const count = savedSiteIds.length;
+            document.getElementById('savedCountText').textContent = count;
+            const badge = document.getElementById('savedBadge');
+            
+            if (count > 0) {
+                badge.textContent = count;
+                badge.classList.remove('hidden');
+            } else {
+                badge.classList.add('hidden');
+            }
+        }
+
+        // SIDEBAR TRENDING WIDGET
+        function renderTrendingWidget() {
+            const container = document.getElementById('trendingList');
+            const trending = popularWebsites.filter(s => s.trending).slice(0, 5);
+
+            container.innerHTML = trending.map((site, index) => `
+                <li class="flex items-start space-x-2 cursor-pointer group" onclick="window.open('${site.url}', '_blank')">
+                    <span class="font-bold text-linkedin-muted text-xs">${index + 1}.</span>
+                    <div>
+                        <h4 class="font-bold text-linkedin-text group-hover:text-linkedin-blue group-hover:underline text-xs flex items-center">
+                            ${site.title}
+                            <i class="fa-solid fa-arrow-trend-up text-[10px] text-emerald-500 ml-1"></i>
+                        </h4>
+                        <p class="text-[11px] text-linkedin-muted">${site.stats}</p>
+                    </div>
+                </li>
+            `).join('');
+        }
+
+        // AUTHENTICATION MODAL & PROFILE LOGIC
+        function toggleAuthModal() {
+            const modal = document.getElementById('authModal');
+            modal.classList.toggle('hidden');
+        }
+
+        function switchAuthMode() {
+            isAuthSignUp = !isAuthSignUp;
+            const title = document.getElementById('modalTitle');
+            const submitBtn = document.getElementById('modalSubmitBtn');
+            const nameGroup = document.getElementById('nameGroup');
+            const toggleText = document.getElementById('authToggleText');
+            const toggleBtn = document.getElementById('authToggleBtn');
+
+            if (isAuthSignUp) {
+                title.textContent = 'Join LinkInWeb Today';
+                submitBtn.textContent = 'Agree & Join';
+                nameGroup.classList.remove('hidden');
+                toggleText.textContent = 'Already on LinkInWeb?';
+                toggleBtn.textContent = 'Sign in';
+            } else {
+                title.textContent = 'Sign In to LinkInWeb';
+                submitBtn.textContent = 'Sign In';
+                nameGroup.classList.add('hidden');
+                toggleText.textContent = 'New to LinkInWeb?';
+                toggleBtn.textContent = 'Join now';
+            }
+        }
+
+        function handleAuthSubmit(event) {
+            event.preventDefault();
+            const email = document.getElementById('authEmail').value;
+            const nameInput = document.getElementById('authName').value;
+            
+            const name = isAuthSignUp && nameInput ? nameInput : email.split('@')[0];
+
+            currentUser = {
+                name: name.charAt(0).toUpperCase() + name.slice(1),
+                email: email,
+                avatar: name.charAt(0).toUpperCase()
+            };
+
+            localStorage.setItem('user_profile', JSON.stringify(currentUser));
+            updateUserProfileUI();
+            toggleAuthModal();
+            showToast(`Welcome back, ${currentUser.name}!`);
+        }
+
+        function updateUserProfileUI() {
+            const profileName = document.getElementById('profileName');
+            const profileAvatar = document.getElementById('profileAvatar');
+            const authContainer = document.getElementById('authContainer');
+
+            if (currentUser) {
+                profileName.textContent = currentUser.name;
+                profileAvatar.innerHTML = `<span>${currentUser.avatar}</span>`;
+                
+                authContainer.innerHTML = `
+                    <div class="flex items-center space-x-2">
+                        <button onclick="logout()" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2 text-xs">
+                            <div class="w-5 h-5 rounded-full bg-linkedin-blue text-white text-[10px] font-bold flex items-center justify-center">
+                                ${currentUser.avatar}
+                            </div>
+                            <span class="hidden md:inline font-semibold mt-0.5">Sign Out</span>
+                        </button>
+                    </div>
+                `;
+            } else {
+                profileName.textContent = 'Guest Explorer';
+                profileAvatar.innerHTML = `<i class="fa-solid fa-user"></i>`;
+                authContainer.innerHTML = `
+                    <button onclick="toggleAuthModal()" class="flex flex-col items-center hover:text-linkedin-text py-1 px-2">
+                        <i class="fa-regular fa-circle-user text-xl mb-0.5 text-linkedin-blue"></i>
+                        <span class="hidden md:inline font-semibold text-linkedin-blue">Sign In</span>
+                    </button>
+                `;
+            }
+        }
+
+        function logout() {
+            currentUser = null;
+            localStorage.removeItem('user_profile');
+            updateUserProfileUI();
+            showToast('Signed out successfully');
+        }
+
+        // UTILITY: Toast Messages
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toastMessage.textContent = message;
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            toast.classList.add('translate-y-0', 'opacity-100');
+
+            setTimeout(() => {
+                toast.classList.remove('translate-y-0', 'opacity-100');
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
